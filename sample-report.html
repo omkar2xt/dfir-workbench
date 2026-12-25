@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DFIR Investigation Report</title>
+<style>
+:root{
+  --bg:#f2f6f6;
+  --surface:#ffffff;
+  --surface-alt:#f7fafa;
+  --ink:#1a2d30;
+  --muted:#516669;
+  --border:#d2dfdf;
+  --border-strong:#b4c7c7;
+  --brand:#0f383d;
+  --brand-2:#174f54;
+  --accent:#0b6e6d;
+  --accent-soft:#e6f3f2;
+  --warn-bg:#fff8e6;
+  --warn-border:#d99a1e;
+  --warn-ink:#6b4800;
+  --fail-bg:#fdeceb;
+  --fail-ink:#8f1d1d;
+  --ok-bg:#e8f6ee;
+  --ok-ink:#145a32;
+  --dl-bg:#e7f2fb;
+  --dl-ink:#0e4f7a;
+  --neutral-bg:#eef2f3;
+  --neutral-ink:#3c4f52;
+  --selected-bg:#fff4cc;
+  --selected-border:#c98200;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font:15px/1.55 var(--sans);
+  color:var(--ink);
+  background:var(--bg);
+}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,.record-card:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+code{
+  font-family:var(--mono);
+  font-size:0.9em;
+  overflow-wrap:anywhere;
+}
+.page{
+  max-width:1120px;
+  margin:0 auto;
+  padding:20px 20px 44px;
+}
+.report-header{
+  background:linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%);
+  color:#fff;
+  border-radius:12px;
+  padding:22px 26px;
+  border:1px solid #0b2c30;
+  box-shadow:0 4px 18px rgba(15,56,61,0.12);
+}
+.header-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:16px;
+  flex-wrap:wrap;
+}
+.eyebrow{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:#a8d5d3;
+  margin:0 0 4px;
+}
+.report-header h1{
+  margin:0;
+  font-size:26px;
+  line-height:1.2;
+  letter-spacing:-0.01em;
+}
+.header-subtitle{
+  margin:4px 0 0;
+  color:#d6ebeb;
+  font-size:14px;
+}
+.print-btn{
+  background:rgba(255,255,255,0.14);
+  color:#fff;
+  border:1px solid rgba(255,255,255,0.3);
+  border-radius:7px;
+  padding:7px 14px;
+  font:600 13px var(--sans);
+  cursor:pointer;
+}
+.print-btn:hover{background:rgba(255,255,255,0.22)}
+.kpi-strip{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin-top:18px;
+}
+.kpi{
+  background:rgba(255,255,255,0.09);
+  border:1px solid rgba(255,255,255,0.18);
+  border-radius:8px;
+  padding:10px 12px;
+}
+.kpi-value{
+  display:block;
+  font-size:22px;
+  font-weight:700;
+  line-height:1.2;
+}
+.kpi-value.kpi-time{
+  font-size:13px;
+  font-family:var(--mono);
+  padding-top:4px;
+  line-height:1.4;
+}
+.kpi-label{
+  font-size:12px;
+  color:#cfe6e6;
+}
+.jump-nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:14px 0 6px;
+  padding:0;
+}
+.jump-nav a{
+  text-decoration:none;
+  font-size:13px;
+  font-weight:600;
+  color:var(--brand);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:5px 12px;
+}
+.jump-nav a:hover{
+  background:var(--accent-soft);
+  border-color:var(--accent);
+}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px 24px;
+  margin:14px 0;
+  box-shadow:0 1px 4px rgba(15,56,61,0.04);
+}
+.section-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.section-head h2{
+  margin:0;
+  font-size:18px;
+  line-height:1.3;
+  color:var(--brand);
+}
+.section-tag{
+  display:inline-block;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  padding:3px 9px;
+  border-radius:999px;
+  background:var(--neutral-bg);
+  color:var(--neutral-ink);
+  border:1px solid var(--border);
+}
+.tag-rule{
+  background:var(--warn-bg);
+  color:var(--warn-ink);
+  border-color:#efd089;
+}
+.tag-analyst{
+  background:var(--accent-soft);
+  color:var(--brand);
+  border-color:#a9d4d2;
+}
+.muted{color:var(--muted);font-size:14px;margin:0}
+.finding-card{
+  border:1px solid var(--border);
+  border-left:4px solid var(--warn-border);
+  border-radius:8px;
+  background:var(--surface-alt);
+  padding:14px 16px;
+  margin:10px 0;
+}
+.finding-top{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:6px;
+}
+.finding-id{
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:700;
+  color:var(--brand);
+  background:#e2eeee;
+  padding:2px 7px;
+  border-radius:4px;
+}
+.finding-rule{
+  font-size:12px;
+  font-weight:700;
+  color:var(--warn-ink);
+}
+.finding-title{
+  font-weight:700;
+  font-size:15px;
+  margin:0 0 4px;
+}
+.finding-msg{
+  margin:0 0 10px;
+  color:var(--ink);
+  font-size:14px;
+}
+.finding-evidence{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  font-size:12px;
+  color:var(--muted);
+}
+.ev-link{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:600;
+  text-decoration:none;
+  color:var(--accent);
+  background:var(--accent-soft);
+  border:1px solid #b3d8d6;
+  border-radius:5px;
+  padding:2px 7px;
+  white-space:nowrap;
+}
+.ev-link:hover{
+  background:var(--accent);
+  color:#fff;
+  border-color:var(--accent);
+}
+.scope-note{
+  margin-top:14px;
+  padding:11px 14px;
+  background:var(--warn-bg);
+  border:1px solid #efd089;
+  border-radius:8px;
+  font-size:13.5px;
+  color:var(--warn-ink);
+}
+.scope-note strong{color:#4d3400}
+.notes-body{
+  white-space:pre-wrap;
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-left:4px solid var(--accent);
+  border-radius:6px;
+  padding:12px 14px;
+  font-size:14.5px;
+  overflow-wrap:anywhere;
+}
+.toolbar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.search-group{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:1 1 320px;
+}
+.search-label{
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+}
+#query{
+  flex:1;
+  min-width:180px;
+  padding:7px 10px;
+  font:14px var(--sans);
+  color:var(--ink);
+  background:#fff;
+  border:1px solid var(--border-strong);
+  border-radius:6px;
+}
+#query:focus{border-color:var(--accent)}
+.btn-secondary{
+  padding:7px 12px;
+  font:600 13px var(--sans);
+  color:var(--brand);
+  background:#fff;
+  border:1px solid var(--border-strong);
+  border-radius:6px;
+  cursor:pointer;
+}
+.btn-secondary:hover:not(:disabled){
+  background:var(--accent-soft);
+  border-color:var(--accent);
+}
+.btn-secondary:disabled{
+  opacity:0.45;
+  cursor:not-allowed;
+}
+#count{
+  font-size:13px;
+  font-weight:600;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.legend{
+  margin:0 0 8px;
+  font-size:12.5px;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.legend-swatch{
+  display:inline-block;
+  width:4px;
+  height:14px;
+  background:var(--warn-border);
+  border-radius:2px;
+  vertical-align:middle;
+}
+.table-wrap{
+  overflow-x:auto;
+  border:1px solid var(--border);
+  border-radius:8px;
+}
+table{
+  border-collapse:collapse;
+  width:100%;
+  font-size:13.5px;
+  min-width:680px;
+}
+th{
+  background:var(--surface-alt);
+  color:var(--brand);
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  text-align:left;
+  padding:9px 10px;
+  border-bottom:1px solid var(--border-strong);
+  white-space:nowrap;
+}
+td{
+  padding:9px 10px;
+  border-bottom:1px solid #e4ecec;
+  vertical-align:middle;
+}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f7fbfb}
+tbody tr.in-finding td:first-child{
+  box-shadow:inset 4px 0 0 var(--warn-border);
+}
+.mono-cell{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.resource-cell{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.badge{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:12px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.badge-fail{background:var(--fail-bg);color:var(--fail-ink)}
+.badge-ok{background:var(--ok-bg);color:var(--ok-ink)}
+.badge-download{background:var(--dl-bg);color:var(--dl-ink)}
+.badge-neutral{background:var(--neutral-bg);color:var(--neutral-ink)}
+.empty-state{
+  text-align:center;
+  padding:26px 18px;
+  margin-top:10px;
+  border:1px dashed var(--border-strong);
+  border-radius:8px;
+  background:var(--surface-alt);
+}
+.empty-state p{margin:0 0 8px}
+.empty-state .empty-title{font-weight:700;color:var(--brand);font-size:15px}
+.source-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:12px;
+}
+.source-item{
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px 14px;
+}
+.source-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:6px;
+}
+.hash-label{
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  color:var(--muted);
+  margin-bottom:2px;
+}
+.hash-value{
+  display:block;
+  font-family:var(--mono);
+  font-size:12px;
+  color:var(--ink);
+  word-break:break-all;
+}
+.integrity-note{
+  margin:12px 0 0;
+  font-size:13px;
+  color:var(--muted);
+}
+.record-card{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px 14px;
+  margin:10px 0;
+  background:#fff;
+  scroll-margin-top:16px;
+  transition:background-color 0.2s ease,border-color 0.2s ease;
+}
+.record-card:target,
+.record-card.is-selected{
+  background:var(--selected-bg);
+  border-color:var(--selected-border);
+  box-shadow:0 0 0 2px rgba(201,130,0,0.2);
+}
+.record-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:8px;
+}
+.record-meta{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:13px;
+  color:var(--muted);
+}
+.record-id{
+  font-family:var(--mono);
+  font-size:13px;
+  font-weight:700;
+  color:#fff;
+  background:var(--brand);
+  padding:2px 8px;
+  border-radius:5px;
+}
+.selected-pill{
+  display:none;
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  color:#6b4800;
+  background:#ffe28a;
+  border:1px solid #d99a1e;
+  border-radius:999px;
+  padding:1px 8px;
+}
+.record-card:target .selected-pill,
+.record-card.is-selected .selected-pill{
+  display:inline-block;
+}
+.record-links{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.back-link{
+  font-size:12.5px;
+  font-weight:600;
+  text-decoration:none;
+  color:var(--accent);
+}
+.back-link:hover{text-decoration:underline}
+.field-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(175px,1fr));
+  gap:8px 14px;
+  margin:0;
+}
+.field-grid div{
+  background:rgba(242,246,246,0.65);
+  border:1px solid #e2ebeb;
+  border-radius:6px;
+  padding:6px 9px;
+}
+.record-card:target .field-grid div,
+.record-card.is-selected .field-grid div{
+  background:rgba(255,255,255,0.75);
+  border-color:#e8cf86;
+}
+.field-grid dt{
+  font-size:11px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  color:var(--muted);
+  margin:0 0 2px;
+}
+.field-grid dd{
+  margin:0;
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+.raw-empty::after{
+  content:"(empty)";
+  color:#718486;
+  font-style:italic;
+  font-family:var(--sans);
+}
+.tz-note{
+  display:block;
+  font-size:11.5px;
+  color:var(--muted);
+  margin-top:2px;
+  font-family:var(--mono);
+}
+.print-only{display:none}
+.report-footer{
+  text-align:center;
+  font-size:12.5px;
+  color:var(--muted);
+  margin-top:18px;
+}
+@media (max-width:720px){
+  .page{padding:12px 12px 28px}
+  .report-header{padding:18px}
+  .card{padding:16px}
+  .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  @page{margin:12mm}
+  body{background:#fff;font-size:11.5px;color:#111}
+  .page{max-width:none;padding:0}
+  .report-header{
+    background:#fff !important;
+    color:#111 !important;
+    border:2px solid #1a2d30;
+    box-shadow:none;
+    padding:14px 16px;
+  }
+  .eyebrow,.header-subtitle,.kpi-label{color:#3c4f52 !important}
+  .kpi{background:#f5f7f7;border:1px solid #ccd6d6}
+  .print-btn,.jump-nav,.toolbar,.record-links,.empty-state{display:none !important}
+  .print-only{display:block !important;font-size:11px;color:#444;margin:0 0 6px}
+  .card{box-shadow:none;border:1px solid #bfcaca;padding:12px 14px;margin:10px 0;break-inside:auto}
+  .section-head{margin-bottom:8px;padding-bottom:6px;break-after:avoid}
+  h2{break-after:avoid}
+  .finding-card,.record-card,.source-item{break-inside:avoid}
+  .record-card:target,.record-card.is-selected{background:#fff;border-color:#bfcaca;box-shadow:none}
+  .selected-pill{display:none !important}
+  .table-wrap{overflow:visible;border:1px solid #bfcaca}
+  table{min-width:0;font-size:10.5px}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  #timeline tbody tr[hidden]{display:table-row !important}
+  th,td{padding:5px 7px}
+  .ev-link{border-color:#b4c7c7;color:#111;background:#fff}
+  .scope-note{background:#fafafa;border-color:#999;color:#222}
+  .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}
+  .field-grid div{padding:4px 6px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="report-header">
+  <div class="header-top">
+    <div>
+      <p class="eyebrow">Offline Forensic Timeline</p>
+      <h1>DFIR Investigation Report</h1>
+      <p class="header-subtitle">Normalized UTC timeline, automated rule matches, and linked raw evidence records.</p>
+    </div>
+    <button type="button" class="print-btn" id="print-btn">Print / Save PDF</button>
+  </div>
+  <div class="kpi-strip">
+    <div class="kpi"><span class="kpi-value">7</span><span class="kpi-label">Events</span></div>    <div class="kpi"><span class="kpi-value">2</span><span class="kpi-label">Sources</span></div>    <div class="kpi"><span class="kpi-value">2</span><span class="kpi-label">Rule matches</span></div>    <div class="kpi"><span class="kpi-value kpi-time">2026-01-15 09:01:00 – 09:05:00 UTC</span><span class="kpi-label">Observed window (UTC)</span></div>  </div>
+</header>
+<nav class="jump-nav" aria-label="Report sections">
+  <a href="#findings">Findings</a>
+  <a href="#notes">Analyst notes</a>
+  <a href="#timeline-section">Timeline</a>
+  <a href="#sources">Source inventory</a>
+  <a href="#records">Source records</a>
+</nav>
+<main>
+<section class="card" id="findings"><div class="section-head"><h2>Findings</h2><span class="section-tag tag-rule">Automated rule matches · Needs review</span></div><div class="finding-card" id="finding-1"><div class="finding-top"><span class="finding-id">F1</span><span class="finding-rule">Rule R1</span><span class="section-tag">Automated match</span></div><p class="finding-title">Repeated failures before login</p><p class="finding-msg">lee: successful login after 3 failures from 192.0.2.24 within five minutes.</p><div class="finding-evidence"><span>Supporting evidence:</span> <a class="ev-link" href="#S1-R2" title="login_failed · 2026-01-15T09:01:00+00:00" data-origin="finding-1" data-origin-label="F1">S1-R2</a> <a class="ev-link" href="#S1-R4" title="login_failed · 2026-01-15T09:02:00+00:00" data-origin="finding-1" data-origin-label="F1">S1-R4</a> <a class="ev-link" href="#S1-R5" title="login_failed · 2026-01-15T09:03:00+00:00" data-origin="finding-1" data-origin-label="F1">S1-R5</a> <a class="ev-link" href="#S1-R1" title="login_success · 2026-01-15T09:04:00+00:00" data-origin="finding-1" data-origin-label="F1">S1-R1</a></div></div><div class="finding-card" id="finding-2"><div class="finding-top"><span class="finding-id">F2</span><span class="finding-rule">Rule R2</span><span class="section-tag">Automated match</span></div><p class="finding-title">Download after flagged login</p><p class="finding-msg">lee: download of finance/forecast.xlsx within ten minutes of a flagged login from the same IP.</p><div class="finding-evidence"><span>Supporting evidence:</span> <a class="ev-link" href="#S1-R2" title="login_failed · 2026-01-15T09:01:00+00:00" data-origin="finding-2" data-origin-label="F2">S1-R2</a> <a class="ev-link" href="#S1-R4" title="login_failed · 2026-01-15T09:02:00+00:00" data-origin="finding-2" data-origin-label="F2">S1-R4</a> <a class="ev-link" href="#S1-R5" title="login_failed · 2026-01-15T09:03:00+00:00" data-origin="finding-2" data-origin-label="F2">S1-R5</a> <a class="ev-link" href="#S1-R1" title="login_success · 2026-01-15T09:04:00+00:00" data-origin="finding-2" data-origin-label="F2">S1-R1</a> <a class="ev-link" href="#S2-R1" title="file_download · 2026-01-15T09:05:00+00:00" data-origin="finding-2" data-origin-label="F2">S2-R1</a></div></div><div class="scope-note"><strong>Forensic scope &amp; limitations:</strong> Automated rule matches highlight event sequences for analyst review — they are not conclusions of compromise or unauthorized activity. Failed logins, a successful login, and a download alone cannot identify who operated the account or prove the download was unauthorized. Verify session ownership, authentication telemetry, and business context before recording a conclusion.</div></section><section class="card" id="notes"><div class="section-head"><h2>Analyst notes</h2><span class="section-tag">Not yet recorded</span></div><p class="muted" style="margin-bottom:10px">Human commentary entered at export time. Keep observations grounded in linked evidence IDs and clearly separate hypotheses from confirmed facts.</p><p class="muted">No analyst notes recorded for this report.</p></section><section class="card" id="timeline-section"><div class="section-head"><h2>Searchable UTC timeline</h2><span class="section-tag">Sorted chronologically</span></div><div class="toolbar"><div class="search-group"><label class="search-label" for="query">Filter timeline</label><input id="query" type="search" placeholder="Account, IP, action, resource, or evidence ID" autocomplete="off"><button type="button" class="btn-secondary" id="clear-query" disabled>Clear</button></div><output id="count" aria-live="polite"></output></div><p class="print-only">Print view includes all 7 events in UTC order.</p><p class="legend"><span class="legend-swatch" aria-hidden="true"></span>Amber left border marks rows referenced by an automated rule match.</p><div class="table-wrap"><table id="timeline"><thead><tr><th>Time (UTC)</th><th>Account</th><th>Source IP</th><th>Action</th><th>Resource</th><th>Evidence</th></tr></thead><tbody><tr class="in-finding"><td class="mono-cell">2026-01-15T09:01:00+00:00</td><td>lee</td><td class="mono-cell">192.0.2.24</td><td><span class="badge badge-fail">login_failed</span></td><td class="resource-cell"></td><td><a class="ev-link" href="#S1-R2" title="login_failed · 2026-01-15T09:01:00+00:00">S1-R2</a></td></tr><tr><td class="mono-cell">2026-01-15T09:01:12+00:00</td><td>ria</td><td class="mono-cell">192.0.2.10</td><td><span class="badge badge-ok">login_success</span></td><td class="resource-cell"></td><td><a class="ev-link" href="#S1-R3" title="login_success · 2026-01-15T09:01:12+00:00">S1-R3</a></td></tr><tr><td class="mono-cell">2026-01-15T09:01:54+00:00</td><td>ria</td><td class="mono-cell">192.0.2.10</td><td><span class="badge badge-neutral">file_read</span></td><td class="resource-cell">team/agenda.txt</td><td><a class="ev-link" href="#S2-R2" title="file_read · 2026-01-15T09:01:54+00:00">S2-R2</a></td></tr><tr class="in-finding"><td class="mono-cell">2026-01-15T09:02:00+00:00</td><td>lee</td><td class="mono-cell">192.0.2.24</td><td><span class="badge badge-fail">login_failed</span></td><td class="resource-cell"></td><td><a class="ev-link" href="#S1-R4" title="login_failed · 2026-01-15T09:02:00+00:00">S1-R4</a></td></tr><tr class="in-finding"><td class="mono-cell">2026-01-15T09:03:00+00:00</td><td>lee</td><td class="mono-cell">192.0.2.24</td><td><span class="badge badge-fail">login_failed</span></td><td class="resource-cell"></td><td><a class="ev-link" href="#S1-R5" title="login_failed · 2026-01-15T09:03:00+00:00">S1-R5</a></td></tr><tr class="in-finding"><td class="mono-cell">2026-01-15T09:04:00+00:00</td><td>lee</td><td class="mono-cell">192.0.2.24</td><td><span class="badge badge-ok">login_success</span></td><td class="resource-cell"></td><td><a class="ev-link" href="#S1-R1" title="login_success · 2026-01-15T09:04:00+00:00">S1-R1</a></td></tr><tr class="in-finding"><td class="mono-cell">2026-01-15T09:05:00+00:00</td><td>lee</td><td class="mono-cell">192.0.2.24</td><td><span class="badge badge-download">file_download</span></td><td class="resource-cell">finance/forecast.xlsx</td><td><a class="ev-link" href="#S2-R1" title="file_download · 2026-01-15T09:05:00+00:00">S2-R1</a></td></tr></tbody></table></div><div class="empty-state" id="empty-state" hidden><p class="empty-title">No timeline events match &ldquo;<span id="empty-term"></span>&rdquo;</p><p class="muted">Try searching by account, source IP, action (for example <code>file_download</code>), resource (for example <code>forecast.xlsx</code>), or evidence ID (for example <code>S2-R1</code>).</p><button type="button" class="btn-secondary" id="empty-clear" style="margin-top:8px">Clear filter</button></div></section><section class="card" id="sources"><div class="section-head"><h2>Source inventory</h2><span class="section-tag">SHA-256 byte integrity</span></div><div class="source-grid"><div class="source-item"><div class="source-head"><strong>S1 · auth.csv</strong><span class="section-tag">5 records</span></div><span class="hash-label">SHA-256</span><code class="hash-value">675dff66648f7c57657898b955bd6baf7bc5d16c1698cdadf23a8e05a861f224</code></div><div class="source-item"><div class="source-head"><strong>S2 · files.csv</strong><span class="section-tag">2 records</span></div><span class="hash-label">SHA-256</span><code class="hash-value">4fb3cab6bff609a2b45109d44f08faebd8eb8797e199e5c1aa97b7206279850a</code></div></div><p class="integrity-note">SHA-256 hashes identify the exact bytes imported into this report. Duplicate byte-identical files are skipped during import. Document provenance and chain of custody separately.</p></section><section class="card" id="records"><div class="section-head"><h2>Source records</h2><span class="section-tag">Original CSV values preserved</span></div><article class="record-card" id="S1-R2" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S1-R2</span><span>S1 · auth.csv · data record 2</span><span class="section-tag tag-rule">In F1, F2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:01:00Z</code></dd></div><div><dt>account</dt><dd><code class="">lee</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.24</code></dd></div><div><dt>action</dt><dd><code class="">login_failed</code></dd></div><div><dt>resource</dt><dd><code class="raw-empty"></code></dd></div></dl></article><article class="record-card" id="S1-R3" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S1-R3</span><span>S1 · auth.csv · data record 3</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:01:12Z</code></dd></div><div><dt>account</dt><dd><code class="">ria</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.10</code></dd></div><div><dt>action</dt><dd><code class="">login_success</code></dd></div><div><dt>resource</dt><dd><code class="raw-empty"></code></dd></div></dl></article><article class="record-card" id="S2-R2" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S2-R2</span><span>S2 · files.csv · data record 2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:01:54Z</code></dd></div><div><dt>account</dt><dd><code class="">ria</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.10</code></dd></div><div><dt>action</dt><dd><code class="">file_read</code></dd></div><div><dt>resource</dt><dd><code class="">team/agenda.txt</code></dd></div></dl></article><article class="record-card" id="S1-R4" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S1-R4</span><span>S1 · auth.csv · data record 4</span><span class="section-tag tag-rule">In F1, F2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:02:00Z</code></dd></div><div><dt>account</dt><dd><code class="">lee</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.24</code></dd></div><div><dt>action</dt><dd><code class="">login_failed</code></dd></div><div><dt>resource</dt><dd><code class="raw-empty"></code></dd></div></dl></article><article class="record-card" id="S1-R5" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S1-R5</span><span>S1 · auth.csv · data record 5</span><span class="section-tag tag-rule">In F1, F2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:03:00Z</code></dd></div><div><dt>account</dt><dd><code class="">lee</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.24</code></dd></div><div><dt>action</dt><dd><code class="">login_failed</code></dd></div><div><dt>resource</dt><dd><code class="raw-empty"></code></dd></div></dl></article><article class="record-card" id="S1-R1" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S1-R1</span><span>S1 · auth.csv · data record 1</span><span class="section-tag tag-rule">In F1, F2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T09:04:00Z</code></dd></div><div><dt>account</dt><dd><code class="">lee</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.24</code></dd></div><div><dt>action</dt><dd><code class="">login_success</code></dd></div><div><dt>resource</dt><dd><code class="raw-empty"></code></dd></div></dl></article><article class="record-card" id="S2-R1" tabindex="-1"><div class="record-head"><div class="record-meta"><span class="record-id">S2-R1</span><span>S2 · files.csv · data record 1</span><span class="section-tag tag-rule">In F2</span><span class="selected-pill">Selected</span></div><div class="record-links"><a class="back-link back-findings" href="#findings">&#8593; Back to findings</a><a class="back-link" href="#timeline-section">&#8593; Timeline</a></div></div><dl class="field-grid"><div><dt>timestamp</dt><dd><code class="">2026-01-15T14:35:00+05:30</code><span class="tz-note">UTC: 2026-01-15T09:05:00+00:00</span></dd></div><div><dt>account</dt><dd><code class="">lee</code></dd></div><div><dt>source_ip</dt><dd><code class="">192.0.2.24</code></dd></div><div><dt>action</dt><dd><code class="">file_download</code></dd></div><div><dt>resource</dt><dd><code class="">finance/forecast.xlsx</code></dd></div></dl></article></section>
+</main>
+<footer class="report-footer">Generated locally by DFIR Workbench · No external network requests · All source values preserved as imported.</footer>
+</div>
+<script>
+const query = document.querySelector('#query');
+const clearBtn = document.querySelector('#clear-query');
+const emptyState = document.querySelector('#empty-state');
+const emptyTerm = document.querySelector('#empty-term');
+const emptyClear = document.querySelector('#empty-clear');
+const printBtn = document.querySelector('#print-btn');
+const countOut = document.querySelector('#count');
+const rows = Array.from(document.querySelectorAll('#timeline tbody tr'));
+const records = Array.from(document.querySelectorAll('.record-card'));
+
+function filterTimeline() {
+    const raw = query.value;
+    const term = raw.trim().toLowerCase();
+    let visible = 0;
+    for (const row of rows) {
+        const matched = !term || Array.from(row.cells).some(cell => cell.textContent.toLowerCase().includes(term));
+        row.hidden = !matched;
+        if (matched) visible++;
+    }
+    countOut.textContent = 'Showing ' + visible + ' of ' + rows.length + ' ' + (rows.length === 1 ? 'event' : 'events');
+    clearBtn.disabled = raw.length === 0;
+    const showEmpty = rows.length > 0 && visible === 0;
+    emptyState.hidden = !showEmpty;
+    if (showEmpty) {
+        emptyTerm.textContent = raw.trim();
+    }
+}
+
+function resetFilter() {
+    query.value = '';
+    filterTimeline();
+    query.focus();
+}
+
+function clearSelected() {
+    for (const card of records) {
+        card.classList.remove('is-selected');
+    }
+}
+
+let lastOrigin = null;
+
+function selectRecordByHash(originId, originLabel) {
+    const hash = window.location.hash;
+    if (!hash || hash.length < 2) return;
+    const id = hash.slice(1);
+    const target = document.getElementById(id);
+    if (!target || !target.classList.contains('record-card')) return;
+    if (!originId && lastOrigin && lastOrigin.targetId === id) {
+        originId = lastOrigin.originId;
+        originLabel = lastOrigin.originLabel;
+    }
+    clearSelected();
+    target.classList.add('is-selected');
+    const backLink = target.querySelector('.back-findings');
+    if (backLink) {
+        if (originId && originLabel) {
+            backLink.setAttribute('href', '#' + originId);
+            backLink.textContent = '↑ Back to ' + originLabel;
+        } else {
+            backLink.setAttribute('href', '#findings');
+            backLink.textContent = '↑ Back to findings';
+        }
+    }
+}
+
+query.addEventListener('input', filterTimeline);
+query.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && query.value) {
+        event.preventDefault();
+        resetFilter();
+    }
+});
+clearBtn.addEventListener('click', resetFilter);
+emptyClear.addEventListener('click', resetFilter);
+printBtn.addEventListener('click', () => window.print());
+
+for (const link of document.querySelectorAll('a.ev-link')) {
+    link.addEventListener('click', () => {
+        const href = link.getAttribute('href') || '';
+        const targetId = href.startsWith('#') ? href.slice(1) : '';
+        const target = targetId ? document.getElementById(targetId) : null;
+        if (!target || !target.classList.contains('record-card')) return;
+        const origin = link.dataset.origin || '';
+        const originLabel = link.dataset.originLabel || '';
+        lastOrigin = { targetId, originId: origin, originLabel };
+        clearSelected();
+        target.classList.add('is-selected');
+        const backLink = target.querySelector('.back-findings');
+        if (backLink) {
+            if (origin && originLabel) {
+                backLink.setAttribute('href', '#' + origin);
+                backLink.textContent = '↑ Back to ' + originLabel;
+            } else {
+                backLink.setAttribute('href', '#findings');
+                backLink.textContent = '↑ Back to findings';
+            }
+        }
+    });
+}
+
+window.addEventListener('hashchange', () => selectRecordByHash());
+filterTimeline();
+selectRecordByHash();
+</script>
+</body>
+</html>

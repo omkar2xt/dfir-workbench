@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# DFIR Workbench local outputs
+case.html
+DFIR-Workbench-Final.zip
+.DS_Store
+Thumbs.db
