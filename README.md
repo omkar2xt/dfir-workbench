@@ -2,7 +2,7 @@
 
 An offline digital forensics and incident response (DFIR) portfolio project built with Python 3.9+ standard library only. Import normalized login and file-access CSV logs, reconstruct a UTC timeline, review automated rule matches alongside SHA-256 hashes and raw source records, attach analyst notes, and export a standalone HTML report.
 
-No pip packages, cloud services, API keys, or internet connection are required.
+No pip packages, cloud services, API keys, or internet connection are required..
 
 ## Quick start (offline)
 
